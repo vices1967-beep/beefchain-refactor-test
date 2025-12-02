@@ -368,10 +368,39 @@ pub mod Animal {
         AuditAnalyticsEvent: AuditAnalyticsComponent::Event,
     }
 
+    // ============ CONSTRUCTOR MODIFICADO ============
     #[constructor]
-    fn constructor(ref self: ContractState) {
+    fn constructor(ref self: ContractState, admin: ContractAddress) {
+        // Inicializar access control con admin proporcionado
+        self.access_control.initialize(admin);
+        
+        // INICIALIZAR VERIFICADORES GARAGA CON DIRECCIONES CERO
+        // (Se configurarán después con configure_garaga_verifiers)
+        let zero_address: ContractAddress = 0.try_into().unwrap();
+        self.garaga_proofs.zec_sale_verifier.write(zero_address);
+        self.garaga_proofs.private_transfer_verifier.write(zero_address);
+        self.garaga_proofs.price_verification_verifier.write(zero_address);
+    }
+
+    // ============ GARAGA CONFIGURATION FUNCTION ============
+    #[external(v0)]
+    fn configure_garaga_verifiers(
+        ref self: ContractState,
+        zec_sale_verifier: ContractAddress,
+        private_transfer_verifier: ContractAddress,
+        price_verification_verifier: ContractAddress
+    ) {
+        // Solo admin puede configurar
         let caller = get_caller_address();
-        self.access_control.initialize(caller);
+        assert!(
+            self.access_control.has_role('DEFAULT_ADMIN_ROLE', caller),
+            "Only admin can configure verifiers"
+        );
+        
+        // Configurar verificadores
+        self.garaga_proofs.zec_sale_verifier.write(zec_sale_verifier);
+        self.garaga_proofs.private_transfer_verifier.write(private_transfer_verifier);
+        self.garaga_proofs.price_verification_verifier.write(price_verification_verifier);
     }
 
     #[abi(embed_v0)]

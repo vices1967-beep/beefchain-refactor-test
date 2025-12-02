@@ -16,10 +16,6 @@ pub mod access {
     pub mod roles;
 }
 
-// ============ LEGACY MODULES (TO BE REFACTORED) ============
-mod AnimalNFT;
-mod GanadoRegistry;
-mod Proxy;
 
 // ============ COMPONENTS ============
 pub mod components {

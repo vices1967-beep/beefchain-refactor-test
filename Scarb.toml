@@ -17,8 +17,8 @@ starknet = "2.3.0"
 deprecated_legacy_map = []
 
 [tool.sncast]
-account = "my_wallet"
-url = "https://starknet-sepolia.g.alchemy.com/starknet/version/rpc/v0_9/bfSh0FsjimlRfG4gbElki"
+account = "ztarknet"
+url = "https://ztarknet-madara.d.karnot.xyz"
 chain_id = "SN_SEPOLIA"
 accounts-file = "~/.starknet_accounts/starknet_open_zeppelin_accounts.json"
 

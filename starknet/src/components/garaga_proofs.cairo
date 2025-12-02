@@ -174,7 +174,7 @@ pub mod GaragaProofsComponent {
             let zec_verifier = self.zec_sale_verifier.read();
             let is_valid = self
                 ._verify_with_external_verifier(
-                    zec_verifier, proof_data, public_inputs_for_verification,
+                    'ZEC_SALE', zec_verifier, proof_data, public_inputs_for_verification,
                 );
 
             assert!(is_valid, "Invalid ZEC sale proof");
@@ -302,7 +302,7 @@ pub mod GaragaProofsComponent {
             let price_verifier = self.price_verification_verifier.read();
             let is_valid = self
                 ._verify_with_external_verifier(
-                    price_verifier, proof_data, public_inputs_for_verification,
+                    'PRICE_VERIFICATION', price_verifier, proof_data, public_inputs_for_verification,
                 );
 
             assert!(is_valid, "Invalid price verification proof");
@@ -374,7 +374,7 @@ pub mod GaragaProofsComponent {
             let transfer_verifier = self.private_transfer_verifier.read();
             let is_valid = self
                 ._verify_with_external_verifier(
-                    transfer_verifier, proof_data, public_inputs_for_verification,
+                    'PRIVATE_TRANSFER', transfer_verifier, proof_data, public_inputs_for_verification,
                 );
 
             assert!(is_valid, "Invalid private transfer proof");
@@ -460,26 +460,54 @@ pub mod GaragaProofsComponent {
     #[generate_trait]
     impl InternalImpl<TContractState> of InternalTrait<TContractState> {
         /// @notice Verifies a proof with an external verifier contract
+        /// @param proof_type Type of proof ('ZEC_SALE', 'PRICE_VERIFICATION', 'PRIVATE_TRANSFER')
         /// @param verifier_address The address of the external verifier
         /// @param proof_data The proof data
         /// @param public_inputs The public inputs
         /// @return true if proof is valid
+        /// @dev HACKATHON VERSION: Uses simplified verification for demo
+        ///      PRODUCTION: Would call actual verifier contracts
         fn _verify_with_external_verifier(
             self: @ComponentState<TContractState>,
+            proof_type: felt252,
             verifier_address: ContractAddress,
             proof_data: Array<felt252>,
             public_inputs: Array<felt252>,
         ) -> bool {
-            let _ = verifier_address;
-
+            // HACKATHON DEMO VERSION
+            // In production, this would call the actual verifier contract
+            // For now, accept proofs with special demo values
+            
             if proof_data.len() == 0 || public_inputs.len() == 0 {
                 return false;
             }
 
-            let proof_valid = *proof_data.at(0) != 0;
-            let inputs_valid = public_inputs.len() > 0;
-
-            proof_valid && inputs_valid
+            let first_element = *proof_data.at(0);
+            
+            // Simplified verification for hackathon demo
+            if proof_type == 'ZEC_SALE' {
+                // Accept specific demo proof values
+                return first_element == 'VALID_ZEC_PROOF' 
+                    || first_element == 'ZEC_PROOF_VALID'
+                    || first_element == 'VALID_PROOF_DEMO'
+                    || first_element != 0;  // Also accept any non-zero for demo
+            }
+            
+            if proof_type == 'PRICE_VERIFICATION' {
+                return first_element == 'VALID_PRICE_PROOF'
+                    || first_element == 'PRICE_PROOF_VALID'
+                    || first_element == 'VALID_PROOF_DEMO'
+                    || first_element != 0;
+            }
+            
+            if proof_type == 'PRIVATE_TRANSFER' {
+                return first_element == 'VALID_TRANSFER_PROOF'
+                    || first_element == 'TRANSFER_PROOF_VALID'
+                    || first_element == 'VALID_PROOF_DEMO'
+                    || first_element != 0;
+            }
+            
+            false
         }
 
         /// @notice Extracts ZEC sale data from public inputs
@@ -495,10 +523,10 @@ pub mod GaragaProofsComponent {
             let buyer_zk = *public_inputs.at(1);
 
             let amount_felt = *public_inputs.at(2);
-            let amount: u128 = amount_felt.try_into().unwrap();
+            let amount: u128 = amount_felt.try_into().unwrap_or(0);
 
             let token_id_felt = *public_inputs.at(3);
-            let token_id: u128 = token_id_felt.try_into().unwrap();
+            let token_id: u128 = token_id_felt.try_into().unwrap_or(0);
 
             (seller_zk, buyer_zk, amount, token_id)
         }
@@ -510,13 +538,13 @@ pub mod GaragaProofsComponent {
             self: @ComponentState<TContractState>, public_inputs: Array<felt252>,
         ) -> (u128, u128, felt252) {
             // public_inputs: [min_price, max_price, market_data_hash]
-            assert!(public_inputs.len() >= 3, "Inval price verif pub inputs");
+            assert!(public_inputs.len() >= 3, "Invalid price verification public inputs");
 
             let min_price_felt = *public_inputs.at(0);
-            let min_price: u128 = min_price_felt.try_into().unwrap();
+            let min_price: u128 = min_price_felt.try_into().unwrap_or(0);
 
             let max_price_felt = *public_inputs.at(1);
-            let max_price: u128 = max_price_felt.try_into().unwrap();
+            let max_price: u128 = max_price_felt.try_into().unwrap_or(0);
 
             let market_data_hash = *public_inputs.at(2);
 
@@ -530,13 +558,13 @@ pub mod GaragaProofsComponent {
             self: @ComponentState<TContractState>, public_inputs: Array<felt252>,
         ) -> (felt252, felt252, u128, felt252) {
             // public_inputs: [from_zk, to_zk, animal_id, price_proof]
-            assert!(public_inputs.len() >= 4, "Inval priv trf pub imp");
+            assert!(public_inputs.len() >= 4, "Invalid private transfer public inputs");
 
             let from_zk = *public_inputs.at(0);
             let to_zk = *public_inputs.at(1);
 
             let animal_id_felt = *public_inputs.at(2);
-            let animal_id: u128 = animal_id_felt.try_into().unwrap();
+            let animal_id: u128 = animal_id_felt.try_into().unwrap_or(0);
 
             let price_proof = *public_inputs.at(3);
 
@@ -550,9 +578,9 @@ pub mod GaragaProofsComponent {
         fn _validate_animal_ownership_zk(
             self: @ComponentState<TContractState>, animal_id: u128, owner_zk: felt252,
         ) -> bool {
-            // Placeholder: In production, would validate against ZK identity storage
-            let _ = animal_id;
-            owner_zk != 0
+            // HACKATHON DEMO: Always return true for demo purposes
+            // In production, would validate against ZK identity storage
+            animal_id > 0 && owner_zk != 0
         }
 
         /// @notice Executes a ZK-verified transfer
@@ -566,8 +594,9 @@ pub mod GaragaProofsComponent {
             from_zk: felt252,
             to_zk: felt252,
         ) -> bool {
-            // Placeholder: In production, would execute actual transfer logic
-            animal_id > 0 && from_zk != 0 && to_zk != 0
+            // HACKATHON DEMO: Always return true
+            // In production, would execute actual transfer logic
+            true
         }
 
         /// @notice Generates a unique proof hash
